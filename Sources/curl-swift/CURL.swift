@@ -108,17 +108,17 @@ public class CURL {
         if var data = self.body {
             curl_easy_setopt_bool(handle, CURLOPT_POST, true)
             curl_easy_setopt_long(handle, CURLOPT_EXPECT_100_TIMEOUT_MS, 100)
-            let string = String(decoding: data, as: UTF8.self)
+            // Send the body as raw bytes. Do NOT stringify it: decoding arbitrary
+            // binary (e.g. a PNG) as UTF-8 replaces every ill-formed byte with
+            // U+FFFD (EF BF BD), which corrupts binary uploads. CURLOPT_COPYPOSTFIELDS
+            // copies the buffer during this setopt call, so the transient pointer
+            // from withUnsafeMutableBytes stays valid; POSTFIELDSIZE must be set first.
             curl_easy_setopt_long(handle, CURLOPT_POSTFIELDSIZE, Int32(data.count))
-            curl_easy_setopt_string(handle, CURLOPT_COPYPOSTFIELDS, string)
-            //try callCCurlAndThrowCURLError {
-                // data.withUnsafeMutableBytes { buffer in
-                    // data.withUnsafeMutableBytes { (buffer: UnsafeMutablePointer<UInt8>) in
-                    //      curl_easy_setopt_ptr_char(handle, CURLOPT_POSTFIELDS, buffer)
-                    // }
-                    // curl_easy_setopt_long(handle, CURLOPT_POSTFIELDSIZE, Int32(data.count))
-                // }
-            //}
+            data.withUnsafeMutableBytes { rawBuffer in
+                if let baseAddress = rawBuffer.baseAddress {
+                    curl_easy_setopt_ptr_char(handle, CURLOPT_COPYPOSTFIELDS, baseAddress.assumingMemoryBound(to: CChar.self))
+                }
+            }
         }
 
         var header = curl_memory_struct(ptr: malloc(1), size: 0)

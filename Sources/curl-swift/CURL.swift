@@ -1,6 +1,12 @@
 import CCurl
 import Foundation
 
+#if os(Windows)
+public typealias TimeoutValue = Int32
+#else
+public typealias TimeoutValue = Int
+#endif
+
 public struct Response {
     public let statusCode: Int
     public let body: Data
@@ -12,15 +18,16 @@ public struct Response {
 
 public class CURL {
     private var handle: UnsafeMutableRawPointer!
+    private var body: Data?
     public var headers: [HTTPHeader]
 
-    public var connectTimeout: Int = 300 {
+    public var connectTimeout: TimeoutValue = 300 {
         didSet {
             curl_easy_setopt_long(handle, CURLOPT_CONNECTTIMEOUT, connectTimeout)
         }
     }
 
-    public var resourceTimeout: Int = 0 {
+    public var resourceTimeout: TimeoutValue = 0 {
         didSet {
             curl_easy_setopt_long(handle, CURLOPT_TIMEOUT, resourceTimeout)
         }
@@ -47,10 +54,16 @@ public class CURL {
     public init(
         method: String,
         url: String,
+        body: Data? = nil,
         headers: [HTTPHeader] = [],
         verbose: Bool = false
     ) {
         handle = curl_easy_init()
+        self.body = body
+        var headers = headers
+        if body?.count ?? 0 > 0  {
+            headers.append(HTTPHeader("Expect", "")) // Disable "Expect: 100-continue" header
+        }
         self.headers = headers
 
         curl_easy_setopt_string(handle, CURLOPT_URL, url)
@@ -89,6 +102,22 @@ public class CURL {
                     CURLOPT_WRITEDATA,
                     pointer
                 )
+            }
+        }
+
+        if var data = self.body {
+            curl_easy_setopt_bool(handle, CURLOPT_POST, true)
+            curl_easy_setopt_long(handle, CURLOPT_EXPECT_100_TIMEOUT_MS, 100)
+            // Send the body as raw bytes. Do NOT stringify it: decoding arbitrary
+            // binary (e.g. a PNG) as UTF-8 replaces every ill-formed byte with
+            // U+FFFD (EF BF BD), which corrupts binary uploads. CURLOPT_COPYPOSTFIELDS
+            // copies the buffer during this setopt call, so the transient pointer
+            // from withUnsafeMutableBytes stays valid; POSTFIELDSIZE must be set first.
+            curl_easy_setopt_long(handle, CURLOPT_POSTFIELDSIZE, Int32(data.count))
+            data.withUnsafeMutableBytes { rawBuffer in
+                if let baseAddress = rawBuffer.baseAddress {
+                    curl_easy_setopt_ptr_char(handle, CURLOPT_COPYPOSTFIELDS, baseAddress.assumingMemoryBound(to: CChar.self))
+                }
             }
         }
 
@@ -138,7 +167,7 @@ public class CURL {
     }
 
     private func get(info: CURLINFO) throws -> Int {
-        var value: Int = -1
+        var value: TimeoutValue = -1
 
         try callCCurlAndThrowCURLError {
             withUnsafeMutablePointer(to: &value) { pointer in
@@ -150,7 +179,7 @@ public class CURL {
             }
         }
 
-        return value
+        return Int(value)
     }
 
     deinit {

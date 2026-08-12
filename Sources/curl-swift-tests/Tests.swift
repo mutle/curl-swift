@@ -1,4 +1,4 @@
-import CCurl
+#if os(macOS) || os(Linux) || os(Windows)
 import XCTest
 
 @testable import curl_swift
@@ -122,3 +122,4 @@ class Tests: XCTestCase {
         XCTAssertTrue(res.totalSizeDownload > 100)
     }
 }
+#endif

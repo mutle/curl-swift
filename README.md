@@ -2,6 +2,10 @@
 
 An opinionated `libcurl` wrapper for Swift
 
+The native API is available on macOS, Linux, and Windows. On other platforms,
+including Android, the product builds as an empty module and does not require
+libcurl headers or libraries.
+
 ## ⌨️ Usage
 
 There are 2 ways to use this library which kinda represents [libcurl-easy](https://curl.se/libcurl/c/libcurl-easy.html) and [libcurl-share](https://curl.se/libcurl/c/libcurl-share.html)

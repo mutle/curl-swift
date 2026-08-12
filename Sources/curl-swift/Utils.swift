@@ -1,3 +1,4 @@
+#if CURL_SWIFT_NATIVE
 import CCurl
 import Foundation
 
@@ -12,3 +13,4 @@ func callCCurlAndThrowCURLError(block: () -> CURLcode) throws {
         str: String(cString: curl_easy_strerror(code), encoding: .ascii) ?? "unknown"
     )
 }
+#endif

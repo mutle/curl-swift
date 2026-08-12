@@ -26,7 +26,26 @@ let package = Package(
         .target(
             name: "curl-swift",
             dependencies: [
-                "CCurl"
+                .target(
+                    name: "CCurl",
+                    condition: .when(platforms: [.macOS, .linux, .windows])
+                )
+            ],
+            swiftSettings: [
+                .define(
+                    "CURL_SWIFT_NATIVE",
+                    .when(platforms: [.macOS, .linux, .windows])
+                )
+            ],
+            linkerSettings: [
+                .linkedLibrary(
+                    "curl",
+                    .when(platforms: [.macOS, .linux])
+                ),
+                .linkedLibrary(
+                    "libcurl",
+                    .when(platforms: [.windows])
+                ),
             ]
         ),
         .testTarget(name: "curl-swift-tests", dependencies: ["curl-swift"]),

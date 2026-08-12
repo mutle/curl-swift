@@ -1,3 +1,4 @@
+#if CURL_SWIFT_NATIVE
 import CCurl
 import Foundation
 
@@ -42,3 +43,4 @@ public class CURLSH {
         curl_share_cleanup(share)
     }
 }
+#endif

@@ -1,3 +1,4 @@
+#if CURL_SWIFT_NATIVE
 import CCurl
 import Foundation
 
@@ -113,7 +114,7 @@ public class CURL {
             // U+FFFD (EF BF BD), which corrupts binary uploads. CURLOPT_COPYPOSTFIELDS
             // copies the buffer during this setopt call, so the transient pointer
             // from withUnsafeMutableBytes stays valid; POSTFIELDSIZE must be set first.
-            curl_easy_setopt_long(handle, CURLOPT_POSTFIELDSIZE, Int32(data.count))
+            curl_easy_setopt_long(handle, CURLOPT_POSTFIELDSIZE, TimeoutValue(data.count))
             data.withUnsafeMutableBytes { rawBuffer in
                 if let baseAddress = rawBuffer.baseAddress {
                     curl_easy_setopt_ptr_char(handle, CURLOPT_COPYPOSTFIELDS, baseAddress.assumingMemoryBound(to: CChar.self))
@@ -207,3 +208,4 @@ private func parseHeaderData(data: Data) -> [HTTPHeader] {
             return HTTPHeader(name, value)
         }
 }
+#endif

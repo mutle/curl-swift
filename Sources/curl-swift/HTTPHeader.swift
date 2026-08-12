@@ -1,3 +1,4 @@
+#if CURL_SWIFT_NATIVE
 public struct HTTPHeader: Equatable, CustomStringConvertible {
     public let name: String
     public let value: String
@@ -11,3 +12,4 @@ public struct HTTPHeader: Equatable, CustomStringConvertible {
         "\(name): \(value)"
     }
 }
+#endif
